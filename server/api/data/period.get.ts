@@ -1,13 +1,15 @@
+import { defineAuthenticatedCachedHandler } from '../../utils/authCache'
+import { authenticatedClient, rethrowAuthError } from '../../utils/authTransport'
 import { energy } from "../utils/energy";
 
-export default defineCachedEventHandler(async (event) => {
+export default defineAuthenticatedCachedHandler(async (event) => {
      const query = getQuery(event);
     const start = query.start;
     const end = query.end;
     const code = query.code;
     const type = query.type;
     try {
-        const res = await energy.get("api/data/period", {
+        const res = await authenticatedClient(event, energy).get("api/data/period", {
             params: {
                 start,
                 end,
@@ -17,6 +19,7 @@ export default defineCachedEventHandler(async (event) => {
         });
         return res.data;
     } catch (error: any) {
+      rethrowAuthError(error)
         const errorCode = error?.code || error?.cause?.code || 'UNKNOWN_ERROR';
         console.error("Energy API Error:", errorCode, error?.message || 'Request failed');
 

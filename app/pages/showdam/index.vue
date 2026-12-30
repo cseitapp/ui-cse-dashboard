@@ -32,7 +32,7 @@
                       <Icon :name="isAll(item) ? 'mdi:sigma' : 'game-icons:waterfall'" size="3rem"
                         class="text-grey mx-2 mx-sm-4 flex-shrink-0" />
                       <div class="text-left">
-                        <h3><b>{{ isAll(item) ? 'ລວມທຸກເຂື່ອນ' : item.branch?.BR_NAME }}</b></h3>
+                        <h3><b>{{ isAll(item) ? 'ລວມທຸກເຂື່ອນ' : branchName(item.D_DAM, item.branch) }}</b></h3>
                         <h4 class="text-grey"><b>{{ isAll(item) ? 'ລາຍງານພະລັງງານ ແລະ ລາຍຮັບ' : item.branch?.BR_NAME_EN
                         }} {{ formatDate(item.PERIOD_START) }} - {{ formatDate(item.PERIOD_END) }}</b></h4>
                       </div>
@@ -182,6 +182,9 @@
 </template>
 
 <script setup>
+import { useBranchNames } from '~~/composables/useBranchNames';
+const { branchName } = useBranchNames();
+
 import { ref, computed } from "vue";
 import axios from "axios";
 import { formatNumber } from "~~/components/common/formatNumber";
@@ -240,7 +243,7 @@ const sortedData = computed(() =>
 
 
 const gotoDetail = (item) => {
-  router.push({ path: `/detail`, query: { item: JSON.stringify(item) } });
+  router.push({ path: "/detail", query: { code: item.D_DAM } });
 };
 
 

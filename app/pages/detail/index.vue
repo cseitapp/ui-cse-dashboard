@@ -536,7 +536,7 @@ import axios from "axios";
 import moment from "moment";
 import EChart from "~~/components/common/EChart.vue";
 import InfoDialog from "~~/components/common/InfoDialog.vue";
-import { getPlantBrand, getPlantLaoName, getPlantShortName } from "~~/app/utils/plantNames";
+import { getPlantBrand } from "~~/app/utils/plantBrand";
 
 const BarChart = defineAsyncComponent(() => import("~~/components/common/BarChart.vue"));
 
@@ -545,16 +545,7 @@ definePageMeta({ middleware: "auth", layout: "default" });
 const route = useRoute();
 const router = useRouter();
 
-function getRouteItem() {
-  try {
-    return typeof route.query.item === "string" ? JSON.parse(route.query.item) : {};
-  } catch {
-    return {};
-  }
-}
-
-const plant = getRouteItem();
-const code = plant.D_DAM || String(route.query.code || "");
+const code = String(route.query.code || "");
 
 function normalizedPlantDataCode(value) {
   const normalized = String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -575,8 +566,9 @@ function rowsForCurrentPlant(rows) {
 }
 
 const isNamPakChongPlant = normalizedPlantDataCode(code) === "NP";
-const branchName = getPlantLaoName(code, getPlantShortName(code, plant.branch?.BR_NAME_EN || plant.BR_NAME_EN));
-const plantBrand = getPlantBrand(code, plant.branch?.BR_NAME_EN || plant.BR_NAME_EN);
+const branchDetails = ref(null);
+const branchName = computed(() => branchDetails.value?.BR_NAME || branchDetails.value?.BR_NAME_EN || code);
+const plantBrand = computed(() => getPlantBrand(code, branchDetails.value?.BR_NAME_EN));
 
 const dialog = ref(false);
 const filterOpen = ref(false);
@@ -1752,7 +1744,7 @@ async function loadDashboardData() {
   const monthlyPlanRequest = Promise.allSettled(monthlyPeriods.map(period => axios.get("/api/data/sum", {
     params: { dateselect: period.date, dam: code },
   })));
-  const [periodResult, waterResult, yesterdayResult, summaryResult, monthlyPlanResult] = await Promise.allSettled([
+  const [periodResult, waterResult, yesterdayResult, summaryResult, monthlyPlanResult, branchResult] = await Promise.allSettled([
     axios.get("/api/data/period", {
       params: requestParams({ type: activeType.value === "Q" ? "M" : activeType.value }),
     }),
@@ -1764,7 +1756,16 @@ async function loadDashboardData() {
       params: { dateselect: endDate.value, dam: code },
     }),
     monthlyPlanRequest,
+    branchDetails.value
+      ? Promise.resolve(null)
+      : axios.get("/api/branch", { params: { branch_code: code } }),
   ]);
+
+  if (branchResult.status === "fulfilled" && Array.isArray(branchResult.value?.data?.DATA)) {
+    branchDetails.value = branchResult.value.data.DATA.find(branch => (
+      normalizedPlantDataCode(branch.BR_CODE) === normalizedPlantDataCode(code)
+    )) || null;
+  }
 
   allData.value = periodResult.status === "fulfilled" && Array.isArray(periodResult.value.data?.data)
     ? periodResult.value.data.data

@@ -1,3 +1,4 @@
+import { authenticatedClient, rethrowAuthError } from '../../../utils/authTransport'
 import { defineEventHandler } from 'h3'
 import { api } from '../../utils/api'
 import multer from 'multer'
@@ -17,22 +18,23 @@ export default defineEventHandler(async (event) => {
         const PATH = body.path
 
         // Prepare FormData to forward
+        const buildForm = () => {
         const formData = new FormData()
         files.forEach(file => {
           formData.append('files', file.buffer, file.originalname)
         })
         formData.append('path', PATH)
 
-        // Forward to backend
-        const res = await api.post('/api/files/upload', formData, {
-          headers: {
-            ...formData.getHeaders()
-          }
+        return { data: formData, headers: formData.getHeaders() }
+        }
+        const res = await authenticatedClient(event, api).post('/api/files/upload', undefined, {
+          replayBody: buildForm,
         })
 
         resolve(res.data)
-      } catch (error) {
-        console.error('Forward upload failed:', error)
+      } catch (error: any) {
+        try { rethrowAuthError(error) } catch (authError) { reject(authError); return }
+        console.error('Forward upload failed:', error?.message)
         reject(error)
       }
     })

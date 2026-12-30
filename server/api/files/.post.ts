@@ -1,3 +1,4 @@
+import { authenticatedClient, rethrowAuthError } from '../../utils/authTransport'
 import { defineEventHandler, readMultipartFormData } from 'h3'
 import { energy } from '../utils/energy'
 import FormData from 'form-data'
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
       throw new Error('No form data received')
     }
 
+    const buildForm = () => {
     const form = new FormData()
 
     for (const part of formData) {
@@ -27,8 +29,10 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    const res = await energy.post('/api/files/upload', form, {
-      headers: form.getHeaders()
+    return { data: form, headers: form.getHeaders() }
+    }
+    const res = await authenticatedClient(event, energy).post('/api/files/upload', undefined, {
+      replayBody: buildForm,
     })
 
     return {
@@ -37,6 +41,7 @@ export default defineEventHandler(async (event) => {
     }
 
   } catch (error: any) {
+    rethrowAuthError(error)
     console.error('Upload Error:', error.response?.data || error.message)
     return {
       success: false,

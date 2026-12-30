@@ -1,3 +1,4 @@
+import { authenticatedClient, rethrowAuthError } from '../../utils/authTransport'
 
 import { energy } from "../utils/energy";
 export default defineEventHandler(async (event) => {
@@ -8,7 +9,7 @@ export default defineEventHandler(async (event) => {
     const dam_code = query.dam_code;
     const yearweek = query.yearweek;
     try {
-        const res = await energy.get("api/data/summary", {
+        const res = await authenticatedClient(event, energy).get("api/data/summary", {
             params: {
                 start_date,
                 end_date,
@@ -18,7 +19,8 @@ export default defineEventHandler(async (event) => {
             },
         });
         return res.data;
-    } catch (error) {
+    } catch (error: any) {
+      rethrowAuthError(error)
         console.error("API Error:", error.message);
     }
 });

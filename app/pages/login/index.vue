@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: false })
+definePageMeta({ layout: false, middleware: 'auth' })
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useLogin } from '~~/composables/useAuth'

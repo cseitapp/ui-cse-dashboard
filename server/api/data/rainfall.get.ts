@@ -1,3 +1,4 @@
+import { defineAuthenticatedCachedHandler } from '../../utils/authCache'
 import { energyDl } from "../utils/energyDl";
 
 function formatToApiDate(value: string): string {
@@ -35,7 +36,7 @@ function resolveBranchCodes(branchCodeParam?: string): string {
   return resolved.size ? Array.from(resolved).join(",") : defaultBranches.join(",");
 }
 
-export default defineCachedEventHandler(async (event) => {
+export default defineAuthenticatedCachedHandler(async (event) => {
   const query = getQuery(event);
   const branchCode = resolveBranchCodes(String(query.branch_code || ""));
   const rawParam = String(query.parameter_id || "RainRt,Rain rateing").trim();

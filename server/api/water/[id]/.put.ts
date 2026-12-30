@@ -1,3 +1,4 @@
+import { authenticatedClient, rethrowAuthError } from '../../../utils/authTransport'
 import { energy } from "../../utils/energy";
 
 export default defineEventHandler(async (event) => {
@@ -5,10 +6,11 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event);
 
   try {
-    const res = await energy.put(`/api/water/${id}`, body);
+    const res = await authenticatedClient(event, energy).put(`/api/water/${id}`, body);
 
     return res.data;
-  } catch (error) {
+  } catch (error: any) {
+    rethrowAuthError(error)
     console.error("API Error:", error?.response?.data || error.message);
 
     throw createError({

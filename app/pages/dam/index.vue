@@ -31,6 +31,10 @@
         </template>
 
 
+        <template #item.dam_code="{ item }">
+          {{ branchName(item.dam_code, item.branch) }}
+        </template>
+
         <template v-slot:item.actions="{ item }">
           <div class="d-flex ga-2 justify-end">
             <v-icon color="medium-emphasis" icon="mdi-pencil" size="small" @click="edit(item.id)"></v-icon>
@@ -51,7 +55,7 @@
             ຢືນຢັນການລຶບ
           </v-card-title>
           <v-card-text>
-            ທ່ານຕ້ອງການລຶບເຂື່ອນ <v-chip color="primary">{{selectedDam?.dam_station }}</v-chip> ຂອງ <v-chip> {{ selectedDam?.dam_code }}</v-chip>  ແທ້ບໍ່?
+            ທ່ານຕ້ອງການລຶບເຂື່ອນ <v-chip color="primary">{{selectedDam?.dam_station }}</v-chip> ຂອງ <v-chip> {{ branchName(selectedDam?.dam_code, selectedDam?.branch) }}</v-chip>  ແທ້ບໍ່?
           </v-card-text>
           <v-card-actions class="pa-4 pt-0">
             <v-spacer />
@@ -68,6 +72,9 @@
 
 </template>
 <script setup>
+import { useBranchNames } from '~~/composables/useBranchNames';
+const { branchName } = useBranchNames();
+
 import { onMounted, ref } from 'vue'
 import DamForm from '~~/components/common/DamForm.vue'
 import { useAuthUser } from '~~/composables/useAuth'

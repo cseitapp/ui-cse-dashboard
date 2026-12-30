@@ -1,3 +1,4 @@
+import { authenticatedClient, rethrowAuthError } from '../../utils/authTransport'
 import { energy } from "../utils/energy";
 import { defineEventHandler, getQuery } from 'h3'
 
@@ -5,13 +6,14 @@ export default defineEventHandler(async (event) => {
   try {
 
     // Call external API
-    const res = await energy.get('/api/files')
+    const res = await authenticatedClient(event, energy).get('/api/files')
 
     return {
       success: true,
       data: res.data
     }
-  } catch (error) {
+  } catch (error: any) {
+    rethrowAuthError(error)
     console.error("API Error:", error.response?.data || error.message)
 
     return {

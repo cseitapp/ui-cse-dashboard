@@ -184,7 +184,7 @@
                 class="plant-breakdown-row"
                 role="button"
                 tabindex="0"
-                :title="`ເບິ່ງລາຍລະອຽດ ${plant.shortName || plant.code}`"
+                :title="`ເບິ່ງລາຍລະອຽດ ${plantDisplayName(plant)}`"
                 @click="openSite(plant.code)"
                 @keydown.enter="openSite(plant.code)"
               >
@@ -197,12 +197,12 @@
                     <img
                       v-if="plant.brand.logo"
                       :src="plant.brand.logo"
-                      :alt="plant.shortName"
+                      :alt="plantDisplayName(plant)"
                       loading="lazy"
                     >
                     <span v-else class="plant-mini-mark">{{ plant.brand.mark }}</span>
                   </span>
-                  <span class="plant-row-name">{{ plant.shortName }}</span>
+                  <span class="plant-row-name">{{ plantDisplayName(plant) }}</span>
                 </div>
 
                 <div class="plant-row-metrics">
@@ -331,7 +331,7 @@
                 class="plant-breakdown-row"
                 role="button"
                 tabindex="0"
-                :title="`ເບິ່ງລາຍລະອຽດ ${plant.shortName || plant.code}`"
+                :title="`ເບິ່ງລາຍລະອຽດ ${plantDisplayName(plant)}`"
                 @click="openSite(plant.code)"
                 @keydown.enter="openSite(plant.code)"
               >
@@ -344,12 +344,12 @@
                     <img
                       v-if="plant.brand.logo"
                       :src="plant.brand.logo"
-                      :alt="plant.shortName"
+                      :alt="plantDisplayName(plant)"
                       loading="lazy"
                     >
                     <span v-else class="plant-mini-mark">{{ plant.brand.mark }}</span>
                   </span>
-                  <span class="plant-row-name">{{ plant.shortName }}</span>
+                  <span class="plant-row-name">{{ plantDisplayName(plant) }}</span>
                 </div>
 
                 <div class="plant-row-metrics">
@@ -1146,7 +1146,7 @@
 
 <script setup>
 import axios from "axios";
-import { PLANT_LAO_NAMES, getPlantBrand, getPlantShortName } from "~~/app/utils/plantNames";
+import { getPlantBrand } from "~~/app/utils/plantBrand";
 import MetricDualArc from "~~/components/common/MetricDualArc.vue";
 import TrendIndicator from "~~/components/common/TrendIndicator.vue";
 
@@ -1185,6 +1185,7 @@ const selectedMonth = ref(today.slice(0, 7));
 const selectedQuarter = ref(Math.floor(now.getMonth() / 3) + 1);
 const selectedYear = ref(currentYear);
 const appliedRange = ref({ start: `${currentYear}-01-01`, end: `${currentYear}-12-31` });
+const branchData = ref([]);
 const summaryData = ref([]);
 const siteData = ref([]);
 const periodData = ref([]);
@@ -1975,7 +1976,7 @@ const waterPlantList = computed(() => {
     const current = totals.get(code) || {
       code,
       label: row.branch?.BR_NAME || row.BR_NAME || summaryRow?.branch?.BR_NAME || summaryRow?.BR_NAME || code,
-      shortName: getPlantShortName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN || summaryRow?.BR_NAME_EN),
+      shortName: getApiPlantName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN || summaryRow?.BR_NAME_EN),
       inflow: 0,
       planInflow: 0,
       outflow: 0,
@@ -2019,7 +2020,7 @@ const waterPlantList = computed(() => {
       totals.set(code, {
         code,
         label: row.branch?.BR_NAME || row.BR_NAME || code,
-        shortName: getPlantShortName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN),
+        shortName: getApiPlantName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN),
         inflow: toNumber(row[`${prefix}_ACTUAL_INFLOW`]),
         planInflow: toNumber(row[`${prefix}_INFLOW_PLAN`]),
         outflow: toNumber(row[`${prefix}_TOTAL_OUTFLOW`]),
@@ -2094,7 +2095,7 @@ const waterVolumePlantList = computed(() => {
     totals.set(code, {
       code,
       label: row.branch?.BR_NAME || row.BR_NAME || summaryRow?.branch?.BR_NAME || summaryRow?.BR_NAME || code,
-      shortName: getPlantShortName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN || summaryRow?.BR_NAME_EN),
+      shortName: getApiPlantName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN || summaryRow?.BR_NAME_EN),
       mainVolume,
       diversionVolume,
       totalVolume: rowCompositeMetric(row, totalVolumeFields, mainVolumeFields, diversionVolumeFields),
@@ -2350,12 +2351,23 @@ function formatMetric(value) {
   return metricFormatter.format(toNumber(value));
 }
 
-function plantDisplayName(plant) {
-  const code = String(plant?.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const apiLabel = String(plant?.label || "").trim();
-  const conciseApiLabel = apiLabel.replace(/^ເຂື່ອນໄຟຟ້າ\s*/, "").trim();
+function branchCodeKey(code) {
+  const value = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (["NP", "NPC", "NPS"].includes(value)) return "NP";
+  return value === "NNG3A" ? "NGG3A" : value;
+}
 
-  return PLANT_LAO_NAMES[code] || conciseApiLabel || plant?.shortName || plant?.code || "-";
+const branchNames = computed(() => new Map(branchData.value.map(branch => [
+  branchCodeKey(branch.BR_CODE),
+  String(branch.BR_NAME || branch.BR_NAME_EN || "").trim(),
+])));
+
+function getApiPlantName(code, fallback) {
+  return branchNames.value.get(branchCodeKey(code)) || String(fallback || code || "-").trim();
+}
+
+function plantDisplayName(plant) {
+  return getApiPlantName(plant?.code, plant?.label);
 }
 
 function buildSiteData(rows) {
@@ -2364,7 +2376,7 @@ function buildSiteData(rows) {
       .filter(item => item.D_DAM && item.D_DAM !== "ALL")
       .map(item => [item.D_DAM, {
         label: item.branch?.BR_NAME || item.BR_NAME || item.D_DAM,
-        shortName: getPlantShortName(item.D_DAM, item.branch?.BR_NAME_EN || item.BR_NAME_EN),
+        shortName: getApiPlantName(item.D_DAM, item.branch?.BR_NAME_EN || item.BR_NAME_EN),
       }]),
   );
   const totals = new Map();
@@ -2376,7 +2388,7 @@ function buildSiteData(rows) {
     const current = totals.get(code) || {
       code,
       label: row.branch?.BR_NAME || row.BR_NAME || metadata?.label || code,
-      shortName: getPlantShortName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN || metadata?.shortName),
+      shortName: getApiPlantName(code, row.branch?.BR_NAME_EN || row.BR_NAME_EN || metadata?.shortName),
       energy: 0,
       revenue: 0,
       planEnergy: 0,
@@ -2408,7 +2420,7 @@ function fallbackSites() {
     .map(item => ({
       code: item.D_DAM,
       label: item.branch?.BR_NAME || item.BR_NAME || item.D_DAM,
-      shortName: getPlantShortName(item.D_DAM, item.branch?.BR_NAME_EN || item.BR_NAME_EN),
+      shortName: getApiPlantName(item.D_DAM, item.branch?.BR_NAME_EN || item.BR_NAME_EN),
       energy: toNumber(item[`${prefix}_ACTUAL_ENERGY`]),
       revenue: toNumber(item[`${prefix}_ACTUAL_REVENUE`]),
       planEnergy: toNumber(item[`${prefix}_PLAN_ENERGY`]),
@@ -2521,6 +2533,13 @@ async function loadDashboard() {
     signal: controller.signal,
     timeout: 15_000,
   };
+
+  const branchRequest = axios.get("/api/branch", requestOptions).then(response => {
+    if (requestId !== requestSequence) return;
+    if (response.data?.ERROR_CODE === "00" && Array.isArray(response.data.DATA)) {
+      branchData.value = response.data.DATA;
+    }
+  });
 
   const summaryRequest = axios.get("/api/data/sum", {
     ...requestOptions,
@@ -2636,6 +2655,7 @@ async function loadDashboard() {
     yesterdayRequest,
     yesterdaySummaryRequest,
     volumeRequest,
+    branchRequest,
   ]);
   if (requestId !== requestSequence) return;
 
@@ -2695,9 +2715,7 @@ function saveMetricDisplayMode() {
 }
 
 function openSite(code) {
-  const item = summaryData.value.find(row => row.D_DAM === code);
-  if (item) router.push({ path: "/detail", query: { item: JSON.stringify(item), code } });
-  else router.push({ path: "/detail", query: { code } });
+  router.push({ path: "/detail", query: { code } });
 }
 
 onMounted(() => {

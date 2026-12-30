@@ -20,7 +20,7 @@ export const fetchUser = async (event?: any) => {
     }
     return res
   } catch (error) {
-    return { valid: false, message: error }
+    throw error
   }
 }
 
@@ -31,7 +31,8 @@ export const useLogin = async (username: string, password: string) => {
     // Axios puts the response data in res.data
     if (res.data.success) {
       ///create api for check user in DB if no create new if have modify
-      const userRes = await axios.post('/api/user', res.data.user)
+      localStorage.removeItem('menu')
+      localStorage.removeItem('currentMenu')
       useAuthUser().value = res.data.user
       const roleId = res.data.user.ROLE_ID
       if (roleId) {
@@ -51,18 +52,19 @@ export const useLogin = async (username: string, password: string) => {
     return res.data
   } catch (err: any) {
     // If API returns error response, try to get message
-    const message = err.response?.data?.message || 'Server error'
+    const message = err.response?.data?.message || err.response?.data?.statusMessage || 'Server error'
     return { success: false, message }
   }
 }
 
 export const useLogout = async () => {
   // Clear auth user in state
-  useAuthUser().value = null
-
   // Call server API to clear httpOnly cookie
   const res = await $fetch('/api/logout', { method: 'POST' })
   if (res.success) {
+    useAuthUser().value = null
+    localStorage.removeItem('menu')
+    localStorage.removeItem('currentMenu')
     window.location.href = '/login'
   }
 }

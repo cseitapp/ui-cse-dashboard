@@ -27,6 +27,11 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    projectCenterPath: process.env.API_URL,
+    projectCenterApiKey: process.env.KEY_HEADER,
+    projectID: process.env.PROJECT_ID,
+    authCookieName: process.env.TOKEN || 'dashboard',
+    authSessionLifetime: process.env.AUTH_SESSION_LIFETIME || '15552000',
     // Backend API URL (can be HTTP)
     VITE_URL_PATH_TICKET: process.env.VITE_URL_PATH_TICKET,
 
@@ -36,6 +41,10 @@ export default defineNuxtConfig({
     },
   },
   compatibilityDate: '2025-07-15',
+  nitro: {
+    storage: { auth: { driver: 'memory' } },
+    devStorage: { auth: { driver: 'memory' } },
+  },
   css: ['~~/assets/css/main.css'],
   app: {
     baseURL: '/',

@@ -1,10 +1,10 @@
-// server/api/logout.post.ts
-import { defineEventHandler, deleteCookie } from 'h3'
-import { navigateTo } from 'nuxt/app'
+import { assertAuthOrigin, authService, readSessionId, clearSessionCookie } from '../utils/dashboardAuth'
 
-export default defineEventHandler((event) => {
-  // Delete the token cookie
-  deleteCookie(event, process.env.TOKEN , { path: '/' })
-  // navigateTo('/login')
-  return { success: true }
+export default defineEventHandler(async event => {
+  setHeader(event, 'Cache-Control', 'no-store')
+  assertAuthOrigin(event)
+  const id = readSessionId(event)
+  clearSessionCookie(event)
+  const result = await authService(event).logout(id)
+  return { success: true, remoteLogout: result.remoteLogout }
 })

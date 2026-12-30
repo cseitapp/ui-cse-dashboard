@@ -15,7 +15,7 @@
       <!-- 📅 DATE RANGE -->
       <v-row class="ma-3 d-flex align-center">
         <v-col v-if="role !== 'GENERAL'">
-          <v-select v-model="selected" :items="dams" item-title="BR_CODE" item-value="BR_CODE" variant="outlined"
+          <v-select v-model="selected" :items="dams" item-title="displayName" item-value="BR_CODE" variant="outlined"
             hide-details density="compact" color="primary" placeholder="ກະລຸນາເລືອກເຂື່ອນ" />
         </v-col>
 
@@ -48,6 +48,7 @@
 
     <!-- 📊 DATA TABLE -->
     <v-data-table :headers="headers" :items="data" :loading="loading" class="elevation-0 mt-4 rounded-lg border">
+      <template #item.D_DAM="{ item }">{{ branchName(item.D_DAM, item.branch) }}</template>
       <template #item.D_DATE="{ item }">{{ formatDisplay(item.D_DATE) }}</template>
 
       <!-- Main dam -->
@@ -86,6 +87,9 @@
 </template>
 
 <script setup>
+import { useBranchNames } from '~~/composables/useBranchNames';
+const { branchName, branchOptions: dams } = useBranchNames();
+
 import { ref } from "vue";
 import axios from "axios";
 import { useAuthUser } from '~~/composables/useAuth'
@@ -126,14 +130,7 @@ const onDateSelected = (val, picker) => {
 };
 
 // ─── Options ──────────────────────────────────────────────
-// const damOptions = [
-//   { value: "CSE", name: "ສຳນັກງານໃຫຍ່" },
-//   { value: "NEM", name: "ເຂື່ອນນ້ຳອີ່ມູນ" },
-//   { value: "NK2", name: "ເຂື່ອນນ້ຳກົງ 2" },
-//   { value: "NK3", name: "ເຂື່ອນນ້ຳກົງ 3" },
-//   { value: "EE", name: "ເຂື່ອນນ້ຳເທີນ" },
-//   { value: "NP", name: "ເຂື່ອນນ້ຳປາກຊ່ອງ" },
-// ];
+
 
 const quickRanges = [
   { key: "today", label: "Today", days: 0 },
@@ -210,18 +207,6 @@ const loadData = async () => {
     loading.value = false;
   }
 };
-const dams = ref([])
-const getBranch = async () => {
-  loading.value = true
-  try {
-    const res = await axios.get("/api/branch",);
-    dams.value = res.data.DATA;
-  } catch (err) {
-    console.error(err);
-  } finally {
-    loading.value = false;
-  }
-}
 
 const goToUpload = (item) => {
   nuxtApp.$router.push({
@@ -232,7 +217,6 @@ const goToUpload = (item) => {
 
 onMounted(() => {
   loadData();
-  getBranch()
 })
 
 loadData();

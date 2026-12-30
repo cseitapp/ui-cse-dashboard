@@ -114,10 +114,9 @@ const handlePlantDetailsClick = async () => {
   if (mobile.value) drawer.value = false
 }
 
-const handleLogoutConfirm = () => {
+const handleLogoutConfirm = async () => {
   confirmDialog.value = false
-  useLogout()
-  navigateTo('/login')
+  await useLogout()
 }
 
 const fetchMenu = async () => {
